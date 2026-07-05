@@ -220,6 +220,32 @@
     color: var(--plum-soft);
   }
 
+  /* ---------- LANGUAGE TOGGLE ---------- */
+  .lang-toggle{
+    display: inline-flex;
+    gap: 0.4rem;
+    background: var(--paper);
+    border: 1px solid var(--blush);
+    border-radius: 999px;
+    padding: 4px;
+    margin-bottom: 1.4rem;
+  }
+  .lang-btn{
+    padding: 0.4rem 1.1rem;
+    background: transparent;
+    color: var(--plum-soft);
+    font-size: 0.85rem;
+    border-radius: 999px;
+  }
+  .lang-btn.active{
+    background: var(--rose);
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(225,128,111,0.35);
+  }
+  .letter-text.lang-hi{
+    font-family: 'Quicksand', sans-serif;
+  }
+
   /* ---------- REASONS ---------- */
   #reasons{
     background: linear-gradient(180deg, var(--paper), var(--cream));
@@ -463,6 +489,10 @@
 <section id="letter">
   <div class="letter-card">
     <h2>I'm sorry.</h2>
+    <div class="lang-toggle" id="lang-toggle">
+      <button class="lang-btn active" id="lang-en-btn" type="button">English</button>
+      <button class="lang-btn" id="lang-hi-btn" type="button">हिंदी</button>
+    </div>
     <div class="letter-text" id="letter-text"></div>
     <!-- EDIT: change the sign-off name -->
     <div class="signature">— nikhilllllll</div>
@@ -537,6 +567,21 @@ I can't change the past, but I can promise to learn from it and be better for yo
 
 I'm sorry. I love you. And I'm going to keep showing up for you,
 better than before.`; // EDIT: replace with your own words
+
+// Hindi version of the same letter — shown when she taps "हिंदी".
+const letterTextHi = `मेरी प्यारी गुन्नू,
+
+मुझे पता है मैंने तुम्हें दुख पहुँचाया है, और कल से बस यही सोच रहा हूँ।
+मुझे उन बातों के लिए माफ़ी चाहिए जो मैंने कहीं, जिस तरह से मैंने तुम्हें महसूस कराया,
+और उस पल में वो इंसान न बन पाने के लिए जो तुम डिज़र्व करती हो।
+
+तुम मेरे लिए उससे कहीं ज़्यादा मायने रखती हो जितना तुम सोच सकती हो।
+मुझे पता है मैंने गलती की है, और मैं इसे सही करना चाहता हूँ।
+मैं बीता हुआ वक़्त नहीं बदल सकता, लेकिन वादा करता हूँ कि मैं इससे सीखूँगा
+और तुम्हारे लिए बेहतर बनूँगा।
+
+मुझे माफ़ कर दो। मैं तुमसे प्यार करता हूँ।
+और मैं हमेशा तुम्हारे लिए हाज़िर रहूँगा, पहले से बेहतर।`; // EDIT: replace with your own Hindi words
 
 // Reasons list — add or edit as many as you like.
 const reasons = [
@@ -618,26 +663,55 @@ envelopeWrap.addEventListener('click', () => {
 
 /* ---------- typewriter letter, triggered when letter section is visible ---------- */
 const letterTextEl = document.getElementById('letter-text');
+const langEnBtn = document.getElementById('lang-en-btn');
+const langHiBtn = document.getElementById('lang-hi-btn');
 let letterTyped = false;
-function typeLetter(){
-  if(letterTyped) return;
-  letterTyped = true;
+let currentLang = 'en';
+let typeGeneration = 0; // increments whenever typing should be cancelled/restarted
+
+function typeLetter(text, lang){
+  const myGeneration = ++typeGeneration;
+  letterTextEl.classList.toggle('lang-hi', lang === 'hi');
   let i = 0;
   const speed = 18;
   function step(){
-    if(i <= letterText.length){
-      letterTextEl.innerHTML = letterText.slice(0, i) + '<span class="cursor-blink">|</span>';
+    if(myGeneration !== typeGeneration) return; // a newer request took over
+    if(i <= text.length){
+      letterTextEl.innerHTML = text.slice(0, i) + '<span class="cursor-blink">|</span>';
       i++;
       setTimeout(step, speed);
     } else {
-      letterTextEl.innerHTML = letterText;
+      letterTextEl.innerHTML = text;
     }
   }
   step();
 }
+
+function startLetter(){
+  if(letterTyped) return;
+  letterTyped = true;
+  typeLetter(letterText, 'en');
+}
+
+function switchLang(lang){
+  if(lang === currentLang) return;
+  currentLang = lang;
+  langEnBtn.classList.toggle('active', lang === 'en');
+  langHiBtn.classList.toggle('active', lang === 'hi');
+  const text = lang === 'hi' ? letterTextHi : letterText;
+  if(!letterTyped){
+    // letter hasn't been revealed yet — just show it fully typed once triggered later
+    letterTyped = true;
+  }
+  typeLetter(text, lang);
+}
+
+langEnBtn.addEventListener('click', () => switchLang('en'));
+langHiBtn.addEventListener('click', () => switchLang('hi'));
+
 const letterObserver = new IntersectionObserver((entries) => {
   entries.forEach(entry => {
-    if(entry.isIntersecting) typeLetter();
+    if(entry.isIntersecting) startLetter();
   });
 }, { threshold: 0.4 });
 letterObserver.observe(document.getElementById('letter'));
